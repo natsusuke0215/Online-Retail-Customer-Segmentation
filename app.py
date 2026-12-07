@@ -107,11 +107,12 @@ def main() -> None:
         delta=best_model_row["rule"].replace("_cluster_priority", ""),
     )
 
-    tab1, tab2, tab3, tab4 = st.tabs([
+    tab1, tab2, tab3, tab4, tab5 = st.tabs([
         "📊 So sánh 4 Mô hình & Độ tin cậy",
         "🌐 Không gian RFM 3D & PCA 2D",
         "🔍 Tra cứu CustomerID",
         "🎯 Mô phỏng Ngân sách Chăm sóc",
+        "🚀 Nâng cao: RFM+, Dịch chuyển & Giỏ hàng",
     ])
 
     # ------------------------------------------------------------------
@@ -493,6 +494,110 @@ def main() -> None:
             )
             fig_sweep.add_vline(x=cap_pct, line_dash="dash", line_color="#475569")
             st.plotly_chart(fig_sweep, width="stretch")
+
+    # ------------------------------------------------------------------
+    # TAB 5: DIRECTION 1 - RFM+ ABLATION, SANKEY MIGRATION & MARKET BASKET
+    # ------------------------------------------------------------------
+    with tab5:
+        d1 = bundle.get("direction1", {})
+        st.subheader("1. Ablation Study: RFM (3 đặc trưng) vs RFM+ (10 đặc trưng hành vi mở rộng)")
+        if "ablation" in d1:
+            abl = d1["ablation"]
+            abl_fin = abl.loc[abl["phase"] == phase].copy()
+            c_a1, c_a2 = st.columns([1.15, 0.95])
+            with c_a1:
+                st.dataframe(
+                    abl_fin[[
+                        "model", "feature_set", "n_clusters", "noise_pct", "silhouette",
+                        "top15_repurchase_pct", "top15_revenue_share_pct", "ari_vs_rfm_3d",
+                    ]],
+                    width="stretch",
+                    hide_index=True,
+                )
+                st.caption(
+                    "Kết luận thực nghiệm: Đưa cả 10 đặc trưng với trọng số bằng nhau vào Euclidean/GMM "
+                    "làm các biến phi tiền tệ (NonUKShare, Tenure) lấn át tín hiệu R-F-M, giảm tỷ trọng DT 90d "
+                    "(K-Means 60.6% -> 58.9%, GMM 60.8% -> 51.5%) và gây lời nguyền chiều dữ liệu lên DBSCAN."
+                )
+            with c_a2:
+                fig_abl = px.bar(
+                    abl_fin,
+                    x="model",
+                    y="top15_revenue_share_pct",
+                    color="feature_set",
+                    barmode="group",
+                    title=f"Top-15% Tỷ trọng DT 90d: RFM 3D vs RFM+ 10D ({phase.upper()})",
+                    labels={"top15_revenue_share_pct": "Tỷ trọng DT 90d (%)", "model": "Thuật toán"},
+                    color_discrete_sequence=["#2563eb", "#f59e0b"],
+                )
+                st.plotly_chart(fig_abl, width="stretch")
+
+        st.markdown("---")
+        st.subheader("2. Biểu đồ Sankey Dịch chuyển Phân khúc (Development -> Final, N=3.314)")
+        if "migration" in d1:
+            mig = d1["migration"]
+            mig_model = st.selectbox(
+                "Chọn thuật toán theo dõi dịch chuyển:",
+                options=MODELS,
+                format_func=lambda m: MODEL_DISPLAY.get(m, m),
+                key="sankey_model_select",
+            )
+            sub_mig = mig.loc[mig["model"] == mig_model].copy()
+            src_labels = sorted(sub_mig["dev_segment"].unique().tolist())
+            dst_labels = sorted(sub_mig["fin_segment"].unique().tolist())
+            all_nodes = [f"Dev: {s}" for s in src_labels] + [f"Final: {d}" for d in dst_labels]
+            src_idx = {s: i for i, s in enumerate(src_labels)}
+            dst_idx = {d: len(src_labels) + i for i, d in enumerate(dst_labels)}
+
+            fig_sankey = go.Figure(
+                data=[
+                    go.Sankey(
+                        node=dict(
+                            pad=16,
+                            thickness=18,
+                            line=dict(color="#1e293b", width=0.5),
+                            label=all_nodes,
+                            color=["#334155"] * len(src_labels) + ["#2563eb"] * len(dst_labels),
+                        ),
+                        link=dict(
+                            source=[src_idx[s] for s in sub_mig["dev_segment"]],
+                            target=[dst_idx[d] for d in sub_mig["fin_segment"]],
+                            value=sub_mig["customers"].tolist(),
+                            customdata=sub_mig[["transition_share_from_source_pct", "final_repurchase_rate_pct"]].to_numpy(),
+                            hovertemplate="%{source.label} → %{target.label}<br>Số khách: %{value}<br>Tỷ lệ chuyển từ nguồn: %{customdata[0]}%<br>Mua lại 90d sau Final: %{customdata[1]}%<extra></extra>",
+                        ),
+                    )
+                ]
+            )
+            fig_sankey.update_layout(height=420, title_text=f"Luồng dịch chuyển 2.716 khách cũ + 598 khách mới ({MODEL_DISPLAY.get(mig_model, mig_model)})")
+            st.plotly_chart(fig_sankey, width="stretch")
+
+        st.markdown("---")
+        st.subheader("3. Khai phá Giỏ hàng & Sản phẩm Dẫn (Gateway Products) theo Cụm")
+        if "top_products" in d1 and "association_rules" in d1 and "gateway_products" in d1:
+            segs = sorted(d1["top_products"]["segment"].unique().tolist())
+            chosen_seg = st.selectbox("Chọn phân khúc xem giỏ hàng (Final):", options=segs)
+            c_m1, c_m2 = st.columns(2)
+            with c_m1:
+                st.markdown("**Top Sản phẩm bán chạy trong phân khúc**")
+                tp = d1["top_products"].loc[d1["top_products"]["segment"] == chosen_seg, [
+                    "rank", "StockCode", "Description", "support_pct", "total_qty", "revenue_gbp"
+                ]]
+                st.dataframe(tp, width="stretch", hide_index=True)
+            with c_m2:
+                st.markdown("**Luật kết hợp gợi ý Cross-Sell (Lift cao nhất)**")
+                ar = d1["association_rules"].loc[d1["association_rules"]["segment"] == chosen_seg, [
+                    "antecedent_code", "antecedent_desc", "consequent_code", "consequent_desc",
+                    "support_pct", "confidence_pct", "lift",
+                ]]
+                st.dataframe(ar, width="stretch", hide_index=True)
+
+            st.markdown("**Sản phẩm Dẫn (Gateway Products) kích hoạt khách mua 1 lần (F=1) quay lại trong 90 ngày**")
+            gw = d1["gateway_products"][[
+                "StockCode", "Description", "f1_buyers", "repurchased_buyers",
+                "repurchase_rate_90d_pct", "baseline_f1_repurchase_pct", "lift_vs_f1_avg",
+            ]]
+            st.dataframe(gw, width="stretch", hide_index=True)
 
 
 if __name__ == "__main__":

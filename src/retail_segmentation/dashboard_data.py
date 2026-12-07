@@ -76,6 +76,20 @@ def load_phase_bundle(root: Path, phase: str) -> dict:
         if fpath.exists():
             optional_tables[name] = pd.read_csv(fpath)
 
+    direction1_tables = {}
+    temporal_root = root / "reports" / "temporal"
+    for name, fname in [
+        ("ablation", "direction1_rfm_plus_ablation.csv"),
+        ("rfm_plus_profiles", "direction1_rfm_plus_profiles_final.csv"),
+        ("migration", "direction1_cluster_migration.csv"),
+        ("top_products", "direction1_cluster_top_products.csv"),
+        ("association_rules", "direction1_cluster_association_rules.csv"),
+        ("gateway_products", "direction1_gateway_products_f1.csv"),
+    ]:
+        fpath = temporal_root / fname
+        if fpath.exists():
+            direction1_tables[name] = pd.read_csv(fpath)
+
     return {
         "phase": phase,
         "customers": df,
@@ -85,6 +99,7 @@ def load_phase_bundle(root: Path, phase: str) -> dict:
         "pca_variance_ratio": pca.explained_variance_ratio_,
         "metadata": metadata,
         "tables": optional_tables,
+        "direction1": direction1_tables,
     }
 
 
