@@ -43,3 +43,8 @@ models/outputs/final/*
 !models/outputs/development/agglomerative.json
 !models/outputs/final/agglomerative.csv
 !models/outputs/final/agglomerative.json
+
+# Final report and presentation deliverables (kept locally outside Git)
+docs/Group29_*.pdf
+docs/*Bao_Cao*.pdf
+docs/bao_cao_*.md
