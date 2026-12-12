@@ -176,32 +176,30 @@ Biểu đồ chuyên sâu của Ward Linkage được lưu tại:
 [dendrogram_ward.png](file:///D:/WORKSPACE/Online-Retail-Customer-Segmentation/reports/figures/agglomerative/dendrogram_ward.png)
 
 ```
-         CÂY WARD LINKAGE & KHOẢNG NHẢY KHOẢNG CÁCH (MERGER GAP)
+         CÂY WARD LINKAGE & CÁC MỐC KHOẢNG CÁCH GỘP (Z_ward)
   Khoảng cách gộp (ΔESS)
-    100 +                     /\
-        |                    /  \
-     80 |                   /    \
-        |                  /      \
-     60 |                 /        \
-        |                /          \
-     45 |               /            \
-        |  - - - - - - / - - - - - - -\ - - - - - - - - - - - [Ngưỡng k=2]
-        |             /\              /\
-     38 | - - - - - -/ - - - - - - - / - - - - - - - - - - -  [Ngưỡng k=4: Distance = 38.0]
-        |           /  \            /  \                      <--- KHOẢNG NHẢY LỚN (GAP)
-     31 | - - - - -/- - \ - - - - -/- - \ - - - - - - - - -   [Ngưỡng k=5: Distance = 31.0]
-        |         /\    /\        /\    /\
-        |        /  \  /  \      /  \  /  \
-      0 +-------()--()()--()----()--()()--()
-               (215)  (319)    (980)  (1202)  <-- Số khách hàng mỗi cụm
+     85.2 | - - - - - - - - - - - - - - - - - - - - - - - - - [Ngưỡng k=1: Distance ≈ 85.20]
+     80.2 +                   /\                              [Gộp k=2 -> 1]
+     67.1 | - - - - - - - - -/ -\ - - - - - - - - - - - - - - [Ngưỡng k=2: Distance ≈ 67.10]
+     54.0 |                 /    \                            [Gộp k=3 -> 2]
+     44.3 | - - - - - - - -/ - - -\ - - - - - - - - - - - - - [Ngưỡng k=3: Distance ≈ 44.28]
+     34.6 |               /        \                          [Gộp k=4 -> 3]
+     33.0 | - - - - - - -/ - - - - -\ - - - - - - - - - - - - [Ngưỡng k=4: Distance ≈ 32.98 (Đã chọn)]
+     31.4 |             /            \                        [Gộp k=5 -> 4]
+     26.2 | - - - - - -/- - - - - - - \ - - - - - - - - - - - [Ngưỡng k=5: Distance ≈ 26.19]
+     21.0 |           /\              /\                      [Gộp k=6 -> 5]
+        0 +----------()()------------()()
+                    (215)  (319)    (980)  (1202)  <-- Quy mô 4 cụm khi k=4
 ```
 
-**Nguyên tắc vàng khi chọn đường cắt trên Dendrogram:**
-- Chúng ta tìm **đoạn thẳng đứng dài nhất (Longest Vertical Distance Gap)** mà không bị bất kỳ nhánh ngang nào cắt qua.
-- Đoạn thẳng đứng này biểu diễn sự ổn định: khoảng cách phương sai tăng vọt trước khi hai cụm chịu gộp vào nhau.
-- **Khoảng nhảy lớn nhất**: Nằm giữa khoảng cách $\sim 31.0$ và $\sim 45.0$.
-  - Cắt tại **ngưỡng 38.0**: Ta cắt ngang qua 4 đường dọc, tạo ra đúng **$k = 4$ cụm** với quy mô cực kỳ cân đối: $215$, $319$, $980$, và $1.202$ khách hàng.
-  - Cắt tại **ngưỡng 31.0**: Cho ra **$k = 5$ cụm**.
+**Nguyên tắc xác định ngưỡng cắt chính xác từ ma trận `Z_ward`:**
+- Các mốc khoảng cách gộp cấp cao từ đỉnh cây lần lượt là: **$80.20$** ($k=1 \leftrightarrow 2$), **$54.00$** ($k=2 \leftrightarrow 3$), **$34.56$** ($k=3 \leftrightarrow 4$), **$31.41$** ($k=4 \leftrightarrow 5$), và **$20.98$** ($k=5 \leftrightarrow 6$).
+- Ngưỡng cắt cho các mức $k = 1..5$ được tính tự động từ `Z_ward` để đối chiếu trực tiếp trên biểu đồ:
+  - **$k = 1$ (ngưỡng $85.20 > 80.20$)**: Nằm phía trên đỉnh cây, toàn bộ $2.716$ khách hàng gộp chung thành 1 nhóm duy nhất.
+  - **$k = 2$ (ngưỡng $67.10$, trong $(54.00, 80.20)$)**: Cắt qua 2 nhánh dọc ($1.514$ và $1.202$ khách hàng).
+  - **$k = 3$ (ngưỡng $44.28$, trong $(34.56, 54.00)$)**: Cắt qua 3 nhánh dọc ($215$, $1.202$, $1.299$ khách hàng).
+  - **$k = 4$ (ngưỡng $32.98$, trong $(31.41, 34.56)$ — Đã chọn)**: Cắt qua đúng 4 nhánh dọc ($215$, $319$, $980$, $1.202$ khách hàng).
+  - **$k = 5$ (ngưỡng $26.19$, trong $(20.98, 31.41)$, $\Delta \approx 10.42$)**: Cắt qua đúng 5 nhánh dọc ($215$, $319$, $439$, $541$, $1.202$ khách hàng).
 
 ---
 
@@ -274,16 +272,43 @@ Nếu một người chỉ nhìn máy móc vào con số cao nhất, họ sẽ v
 > [!WARNING]
 > Không bao giờ tối ưu hóa mù quáng một chỉ số đơn lẻ mà bỏ qua **sự phân bố kích thước cụm (Cluster Balance)** và **khả năng thực thi kinh doanh (Business Actionability)**!
 
-### 6.2. Vì Sao Ward Linkage Với $k = 4$ Là Lựa Chọn Hoàn Hảo Nhất?
-1. **Calinski-Harabasz vượt trội áp đảo**: Chỉ số $CH$ của Ward tại $k=4$ đạt **1.656,75**, cao gấp **3 lần Complete** ($584,62$) và gấp **13 lần Average** ($125,23$). Điều này chứng minh các cụm của Ward có mật độ nội cụm cô đặc nhất và tách biệt nhau rõ nét nhất trong không gian Euclidean.
-2. **Kích thước cụm cực kỳ cân đối**:
-   - Cụm 2: $215$ khách hàng ($7,9\%$).
-   - Cụm 3: $319$ khách hàng ($11,7\%$).
-   - Cụm 0: $980$ khách hàng ($36,1\%$).
-   - Cụm 1: $1.202$ khách hàng ($44,3\%$).
-   Không có cụm nào bị cô lập thành thiểu số ($<1\%$).
-3. **Phù hợp hoàn hảo với lý thuyết phân khúc bán lẻ**:
-   Bộ 4 nhóm tương ứng trọn vẹn với 4 góc độ hành vi khách hàng cốt lõi: *Khách hàng VIP*, *Khách hàng trung thành*, *Khách hàng tiềm năng*, và *Khách hàng có nguy cơ rời bỏ*.
+### 6.2. Vì Sao Chọn $k = 4$ Thay Vì $k = 1, 2, 3$ Hay $5$ (Ward Linkage)?
+
+Khi cố định tiêu chí liên kết tốt nhất là **Ward Linkage**, việc quyết định số cụm không chỉ dựa vào một chỉ số hình học duy nhất mà phải cân bằng đồng thời **3 yếu tố**: (1) chất lượng tách cụm nội tại (Silhouette, Davies-Bouldin, Calinski-Harabasz), (2) cấu trúc phân nhánh trên Dendrogram, và (3) khả năng hành động thực tế trong kinh doanh bán lẻ (Business Actionability).
+
+#### Bảng so sánh toàn diện các phương án $k = 1, 2, 3, 4, 5$
+
+| Số cụm ($k$) | Ngưỡng cắt (`Z_ward`) | Silhouette $\uparrow$ | Davies-Bouldin $\downarrow$ | Calinski-Harabasz $\uparrow$ | Quy mô các cụm (KH) | Kết luận & Lý do loại / chọn |
+| :---: | :---: | :---: | :---: | :---: | :--- | :--- |
+| **$k = 1$** | $85.20$ | *N/A* | *N/A* | *N/A* | $2.716$ | **Loại** — Không phân khúc; gộp toàn bộ khách hàng thành 1 khối duy nhất. |
+| **$k = 2$** | $67.10$ | $0.3479$ | $0.9904$ | $1769.89$ | $1.514;\; 1.202$ | **Loại** — Quá thô; gộp lẫn VIP ($M=3.451£$) với khách mới mua 1 lần ($M=304£$). |
+| **$k = 3$** | $44.28$ | $0.3403$ | $0.9854$ | $1825.37$ | $215;\; 1.299;\; 1.202$ | **Loại** — Tách được VIP nhưng gộp chung khách trung thành ($F=3$) và khách mới ($F=1$). |
+| **$k = 4$** | **$32.98$** | **$0.3089$** | **$1.0440$** | **$1656.75$** | **$215;\; 319;\; 980;\; 1.202$** | **CHỌN** — Tách rạch ròi 4 nhóm hành vi RFM kinh điển, cân đối và dự báo 90 ngày rất sắc nét. |
+| **$k = 5$** | $26.19$ | $0.3109$ | $1.0775$ | $1639.34$ | $215;\; 319;\; 439;\; 541;\; 1.202$ | **Loại** — Chẻ vụn nhóm trung thành thành 2 cụm cùng $F=3$, làm xấu DB và giảm CH. |
+
+#### Phân tích chi tiết từng phương án bị loại so với $k = 4$
+
+1. **Tại sao không chọn $k = 1$?**
+   - Đường cắt $y = 85.20$ nằm phía trên mốc gộp cao nhất ($80.20$), gom toàn bộ $2.716$ khách hàng vào một cụm duy nhất. Bài toán phân khúc lúc này trở thành tầm thường, các chỉ số đánh giá phân cụm không xác định, và doanh nghiệp phải áp dụng một chiến dịch đại trà cho mọi đối tượng.
+2. **Tại sao không chọn $k = 2$?**
+   - Dù có Silhouette cao ($0.3479$), $k = 2$ chỉ chia thô tập khách hàng thành hai nửa: *còn hoạt động gần đây* ($1.514$ KH, $R=22, F=3, M=875£$) và *ngủ đông/rời bỏ* ($1.202$ KH, $R=97, F=1, M=261£$).
+   - **Hạn chế chí mạng**: Nhóm $1.514$ khách hàng bị đánh đồng giữa những khách **VIP/đại lý chi tiêu khủng** ($F=9, M=3.451£$) và những khách **mới mua duy nhất 1 đơn** ($F=1, M=304£$). Doanh nghiệp hoàn toàn mù thông tin về nhóm VIP chiếm gần nửa doanh thu.
+3. **Tại sao không chọn $k = 3$?**
+   - Về mặt toán học thuần túy, $k = 3$ có Davies-Bouldin thấp nhất ($0.9854$) và Calinski-Harabasz cao nhất ($1825.37$), đồng thời đã tách riêng được nhóm VIP ($215$ KH) và nhóm At-Risk ($1.202$ KH).
+   - **Tuy nhiên về mặt nghiệp vụ**, cụm ở giữa ($1.299$ KH, $R=24, F=2, M=732£$) vẫn đang **gộp chung hai nhóm khách hàng đòi hỏi kịch bản chăm sóc trái ngược nhau**:
+     - *Khách hàng trung thành (Loyal — $980$ KH)*: Đã quay lại nhiều lần ($F=3$, chi tiêu $925£$), cần chương trình giữ chân và bán chéo (upsell/cross-sell).
+     - *Khách hàng mới / tiềm năng (Potential — $319$ KH)*: Mới phát sinh đúng **$1$ đơn hàng** ($R=20, F=1, M=304£$), ưu tiên hàng đầu là kích hoạt đơn hàng thứ 2 để chuyển đổi thành khách quen.
+   - Nếu dừng ở $k = 3$, đội ngũ Marketing không thể tách riêng phễu kích hoạt khách mới khỏi chương trình chăm sóc khách hàng thân thiết.
+4. **Tại sao không chọn $k = 5$ (và các mức $k \ge 6$)?**
+   - Khi hạ đường cắt từ $k = 4$ ($32.98$) xuống $k = 5$ ($26.19$), ba nhóm VIP ($215$), Potential ($319$) và At-Risk ($1.202$) giữ nguyên, duy nhất nhóm **Loyal ($980$ KH)** bị chẻ đôi thành 2 tiểu nhóm:
+     - Tiểu nhóm A ($439$ KH): $R = 13$ ngày, **$F = 3$ đơn**, $M = 1.114£$.
+     - Tiểu nhóm B ($541$ KH): $R = 51$ ngày, **$F = 3$ đơn**, $M = 842£$.
+   - Hai tiểu nhóm này có **cùng tần suất $F = 3$** và giá trị chi tiêu khá tương đồng, chỉ khác chủ yếu ở khoảng cách ngày mua gần nhất (vốn là nhịp trễ tự nhiên giữa các chu kỳ đặt hàng).
+   - Về chỉ số định lượng: Silhouette của $k = 5$ chỉ nhích lên không đáng kể (`0.3109` vs `0.3089`, tức `+0.0020`), trong khi **Davies-Bouldin xấu đi** (`1.0775` > `1.0440`) và **Calinski-Harabasz giảm xuống** (`1639.34` < `1656.75`). Còn từ $k = 6$ trở đi, Silhouette sụt giảm mạnh xuống `0.2341` do phân mảnh quá mức.
+5. **Tại sao $k = 4$ là điểm cân bằng tối ưu nhất?**
+   - **Tối ưu đồng thời kỹ thuật & nghiệp vụ**: Đạt $CH = 1.656,75$ (cao gấp **3 lần Complete** và **13 lần Average**), $DB = 1,0440$ tốt hơn $k=5$, Silhouette ổn định ở mức `0.3089`.
+   - **Quy mô 4 cụm cân đối tuyệt đối**: $215$ ($7,9\%$), $319$ ($11,7\%$), $980$ ($36,1\%$), $1.202$ ($44,3\%$) — không có cụm thiểu số ($<1\%$).
+   - **Khớp trọn vẹn 4 chân dung RFM chuẩn mực**: *Champions/VIP*, *Loyal*, *Potential*, và *At-Risk*, đồng thời tạo ra sự phân hóa rõ rệt về xác suất quay lại mua hàng trong 90 ngày tương lai (`94,88%` → `64,59%` → `41,07%` → `30,70%`).
 
 ---
 
@@ -464,7 +489,7 @@ Bộ câu hỏi và câu trả lời mẫu này giúp bạn tự tin trả lời
 
 #### Câu 3: Làm thế nào em xác định được số cụm $k = 4$ từ Dendrogram?
 > **Trả lời mẫu**:  
-> *"Dạ, trên trục tung của Dendrogram Ward (biểu thị mức gia tăng phương sai), nguyên tắc là tìm khoảng trống thẳng đứng dài nhất (Largest Vertical Gap) không bị nhánh gộp ngang nào cắt qua. Chúng em quan sát thấy khoảng cách từ 31 đến 45 là khoảng nhảy lớn nhất. Cắt ngang tại ngưỡng khoảng cách 38.0 cho ra đúng $k = 4$ cụm. Số cụm này vừa đạt chỉ số Silhouette tốt ($0,3089$), vừa khớp hoàn hảo với 4 nhóm hành vi kinh điển trong bán lẻ: Champions, Loyal, Potential, và At-Risk."*
+> *"Dạ, trên trục tung của Dendrogram Ward (biểu thị mức gia tăng phương sai $\Delta ESS$), các mốc gộp chính nằm ở $80,20$ ($k=2$), $54,00$ ($k=3$), $34,56$ ($k=4$), $31,41$ ($k=5$) và tụt mạnh xuống $20,98$ ($k=6$). Đường cắt tự động cho $k=4$ nằm ở ngưỡng trung điểm $32,98$ (trong khoảng $(31,41; 34,56)$) cắt qua đúng 4 nhánh cụm cân đối; kết hợp với kiểm định Grid Search (Silhouette đạt $0,3089$, Calinski-Harabasz cao và không có cụm siêu nhỏ) cùng ý nghĩa nghiệp vụ, $k = 4$ khớp hoàn hảo với 4 nhóm hành vi kinh điển trong bán lẻ: Champions, Loyal, Potential, và At-Risk."*
 
 #### Câu 4: Vì sao dữ liệu RFM bắt buộc phải log-transform và Standard Scaler trước khi phân cụm?
 > **Trả lời mẫu**:  
