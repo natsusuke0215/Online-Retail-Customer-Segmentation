@@ -147,7 +147,16 @@ def plot_dendrograms(X: np.ndarray, output_dir: Path) -> dict[str, float]:
 
     # 2. Cây phả hệ Ward Linkage chi tiết với phân tích đường cắt ngang
     Z_ward = linkages["ward"]
-    fig, ax = plt.subplots(figsize=(12, 7))
+
+    # Tính tự động ngưỡng cắt ngang ứng với k=1, 2, 3, 4, 5 từ ma trận liên kết Z_ward
+    # Với k=1, ngưỡng cắt nằm cao hơn mốc gộp đỉnh cây; với k>=2, nằm tại trung điểm giữa mốc gộp thứ (k-1) và thứ k từ đỉnh
+    cut_k1 = round(float(Z_ward[-1, 2] + 5.0), 2)
+    cut_k2 = round(float((Z_ward[-1, 2] + Z_ward[-2, 2]) / 2), 2)
+    cut_k3 = round(float((Z_ward[-2, 2] + Z_ward[-3, 2]) / 2), 2)
+    cut_k4 = round(float((Z_ward[-3, 2] + Z_ward[-4, 2]) / 2), 2)
+    cut_k5 = round(float((Z_ward[-4, 2] + Z_ward[-5, 2]) / 2), 2)
+
+    fig, ax = plt.subplots(figsize=(13, 7.5))
     dendrogram(
         Z_ward,
         truncate_mode="lastp",
@@ -156,20 +165,20 @@ def plot_dendrograms(X: np.ndarray, output_dir: Path) -> dict[str, float]:
         leaf_font_size=10,
         show_contracted=True,
         ax=ax,
-        color_threshold=38.0,
+        color_threshold=cut_k4,
     )
 
-    # Ngưỡng cắt ngang ứng với k=4 và k=5
-    cut_k4 = 38.0
-    cut_k5 = 31.0
+    ax.axhline(y=cut_k1, color="dimgray", linestyle=(0, (5, 3, 1, 3)), linewidth=1.6, label=f"Đường cắt k=1 (Ngưỡng = {cut_k1:.2f})")
+    ax.axhline(y=cut_k2, color="#6366f1", linestyle="-.", linewidth=1.7, label=f"Đường cắt k=2 (Ngưỡng = {cut_k2:.2f})")
+    ax.axhline(y=cut_k3, color="teal", linestyle="-.", linewidth=1.8, label=f"Đường cắt k=3 (Ngưỡng = {cut_k3:.2f})")
+    ax.axhline(y=cut_k4, color="crimson", linestyle="--", linewidth=2.4, label=f"Đường cắt k=4 - Đã chọn (Ngưỡng = {cut_k4:.2f})")
+    ax.axhline(y=cut_k5, color="darkorange", linestyle=":", linewidth=2.0, label=f"Đường cắt k=5 (Ngưỡng = {cut_k5:.2f})")
 
-    ax.axhline(y=cut_k4, color="crimson", linestyle="--", linewidth=2, label=f"Đường cắt k=4 (Ngưỡng khoảng cách = {cut_k4})")
-    ax.axhline(y=cut_k5, color="darkorange", linestyle=":", linewidth=2, label=f"Đường cắt k=5 (Ngưỡng khoảng cách = {cut_k5})")
-
-    ax.set_title("Cây Phả Hệ Ward Linkage Với Các Đường Cắt Ngang Lựa Chọn Số Cụm k", fontsize=13, fontweight="bold")
+    ax.set_ylim(0, cut_k1 + 14)
+    ax.set_title("Cây Phả Hệ Ward Linkage Với Các Đường Cắt Ngang So Sánh Số Cụm k = 1..5", fontsize=13, fontweight="bold")
     ax.set_xlabel("Các nhánh phân cụm (Số trong ngoặc biểu thị quy mô số lượng khách hàng)")
     ax.set_ylabel("Mức gia tăng phương sai Ward (ΔESS)")
-    ax.legend(loc="upper right", frameon=True)
+    ax.legend(loc="upper right", frameon=True, framealpha=0.95, fontsize=9)
     plt.tight_layout()
 
     ward_dendro_path = output_dir / "dendrogram_ward.png"
@@ -178,6 +187,9 @@ def plot_dendrograms(X: np.ndarray, output_dir: Path) -> dict[str, float]:
     print(f" -> Đã lưu biểu đồ chi tiết Dendrogram Ward: {ward_dendro_path}")
 
     return {
+        "ward_cut_k1": cut_k1,
+        "ward_cut_k2": cut_k2,
+        "ward_cut_k3": cut_k3,
         "ward_cut_k4": cut_k4,
         "ward_cut_k5": cut_k5,
     }
