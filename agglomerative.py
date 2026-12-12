@@ -5,7 +5,7 @@ Quy trình thực thi bao gồm:
 1. Nạp dữ liệu giai đoạn Development (2.716 khách hàng) và Final (3.314 khách hàng).
 2. Xây dựng ma trận liên kết phân cấp bằng scipy (các phương pháp: ward, complete, average, single).
 3. Vẽ cây phả hệ Dendrogram, phân tích khoảng nhảy khoảng cách và các đường cắt ngang số cụm.
-4. Tìm kiếm lưới (Grid Search) qua các tiêu chí liên kết (ward, complete, average) và số cụm k từ 2 đến 10.
+4. Tìm kiếm lưới (Grid Search) qua cả 4 tiêu chí liên kết (ward, complete, average, single) và số cụm k từ 2 đến 10.
 5. Đánh giá đa chỉ số: Silhouette Score, Davies-Bouldin Index, Calinski-Harabasz Index.
 6. Huấn luyện mô hình tối ưu và xuất tệp nhãn phân cụm theo hợp đồng dự án:
    - models/outputs/development/agglomerative.csv & .json
@@ -246,6 +246,7 @@ def grid_search_hyperparameters(
             "ward": "Ward (Phương sai)",
             "complete": "Complete (Cực đại)",
             "average": "Average (Trung bình)",
+            "single": "Single (Cực tiểu)",
         }),
         "Số cụm (k)": results_df["k"],
         "Silhouette": results_df["silhouette"],
@@ -264,9 +265,14 @@ def grid_search_hyperparameters(
     # Vẽ biểu đồ so sánh 3 chỉ số theo số cụm k
     fig, axes = plt.subplots(1, 3, figsize=(18, 5))
 
-    palette = {"ward": "#1f77b4", "complete": "#2ca02c", "average": "#ff7f0e"}
-    markers = {"ward": "o", "complete": "s", "average": "^"}
-    labels_vi = {"ward": "Ward (Phương sai)", "complete": "Complete (Cực đại)", "average": "Average (Trung bình)"}
+    palette = {"ward": "#1f77b4", "complete": "#2ca02c", "average": "#ff7f0e", "single": "#d62728"}
+    markers = {"ward": "o", "complete": "s", "average": "^", "single": "D"}
+    labels_vi = {
+        "ward": "Ward (Phương sai)",
+        "complete": "Complete (Cực đại)",
+        "average": "Average (Trung bình)",
+        "single": "Single (Cực tiểu)",
+    }
 
     # 1. Silhouette Score
     for method in linkage_methods:
@@ -295,10 +301,10 @@ def grid_search_hyperparameters(
     axes[2].set_ylabel("Chỉ số Calinski-Harabasz")
     axes[2].legend()
 
-    plt.suptitle("So Sánh Các Chỉ Số Đo Lường Hiệu Quả Phân Cụm Theo Số Cụm k", fontsize=14, fontweight="bold", y=1.03)
-    plt.tight_layout()
+    plt.suptitle("So Sánh Các Chỉ Số Đo Lường Hiệu Quả Phân Cụm Theo Số Cụm k", fontsize=14, fontweight="bold", y=0.98)
+    plt.tight_layout(rect=(0, 0, 1, 0.94))
     metrics_path = output_fig_dir / "metrics_comparison.png"
-    plt.savefig(metrics_path)
+    plt.savefig(metrics_path, bbox_inches="tight")
     plt.close()
     print(f" -> Đã lưu biểu đồ so sánh chỉ số đo lường: {metrics_path}")
 
@@ -532,7 +538,7 @@ def generate_customer_profiles(
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--k", type=int, default=4, help="Số lượng cụm tối ưu cần phân chia (mặc định: 4)")
-    parser.add_argument("--linkage", type=str, default="ward", choices=["ward", "complete", "average"], help="Tiêu chí liên kết phân cấp (mặc định: ward)")
+    parser.add_argument("--linkage", type=str, default="ward", choices=["ward", "complete", "average", "single"], help="Tiêu chí liên kết phân cấp (mặc định: ward)")
     parser.add_argument("--data-dir", type=Path, default=ROOT / "data_cleaned", help="Thư mục chứa dữ liệu đã làm sạch")
     args = parser.parse_args()
 
@@ -553,11 +559,11 @@ def main() -> None:
     # 2. Xây dựng Dendrogram và phân tích cây phân cấp
     plot_dendrograms(X_dev, dirs["figures"])
 
-    # 3. Tìm kiếm lưới (Grid Search) qua các liên kết và số cụm k (2..10)
+    # 3. Tìm kiếm lưới (Grid Search) qua cả 4 liên kết và số cụm k (2..10)
     grid_df = grid_search_hyperparameters(
         X_dev,
         k_range=range(2, 11),
-        linkage_methods=["ward", "complete", "average"],
+        linkage_methods=["ward", "complete", "average", "single"],
         output_table_dir=dirs["tables"],
         output_fig_dir=dirs["figures"],
     )
